@@ -1,5 +1,27 @@
 # ContextZero
 
+**Compare build logs locally or trim repeated lines before asking an AI for help.**
+
+## Try it without Python
+
+[Download the offline workbench](https://github.com/arihaanbhambri/contextzero/raw/refs/heads/main/workbench.html) and open the saved HTML file in your browser. Choose **Timeout**, then **Collapse repeats**. The sample shrinks from 83 lines to 5. You can still see the timeout and how many times the connection retried.
+
+## Check a build in CI
+
+After [downloading the source](https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip) and extracting it, run this from the project folder with Python 3.10+ (use `py` on Windows).
+
+```sh
+python3 contextzero.py compare previous.log sample.log --fail-on-increase
+```
+
+| Try these files in order | What changes | Exit code |
+| --- | --- | --- |
+| `previous.log sample.log` | CS0246 rises from 0 to 2 | 1 |
+| `sample.log previous.log` | CS0246 falls from 2 to 0 | 0 |
+| `sample.log sample.log` | No change | 0 |
+
+The check flags any group that grows, even if the total falls. Exit code 2 means the comparison failed. Keep your build’s own pass/fail check in place. [Team setup and PowerShell examples](TEAM.md)
+
 **What changed between the last green build and this one?**
 
 ContextZero compares two build logs by diagnostic code. It shows which counts changed and where to start reading. The comparison runs locally and leaves file paths and message bodies out of the results.
