@@ -1,5 +1,21 @@
 # ContextZero
 
+**[Download the source](https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip)** · [Offline demo](#try-it-without-python) · [CI checks](#check-a-build-in-ci)
+
+## Turn two logs into a pull request summary
+
+Extract the source and run this from the project folder with Python 3.10+ (Windows users can replace `python3` with `py`).
+
+```sh
+python3 pr_summary.py previous.log sample.log > summary.md
+```
+
+| Severity | Code | Before | After | Change | First line now |
+| --- | --- | ---: | ---: | ---: | ---: |
+| error | CS0246 | 0 | 2 | +2 | 4 |
+
+Paste the reviewed table into a pull request. The [script](pr_summary.py) skips unchanged counts and omits paths and message bodies. The two matching lines here describe one missing type. Use the original log to confirm the cause.
+
 **Compare build logs locally or trim repeated lines before asking an AI for help.**
 
 ## Try it without Python
