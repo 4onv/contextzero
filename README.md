@@ -1,5 +1,9 @@
 # ContextZero
 
+**[Try ContextZero in your browser ↗](https://arihaanbhambri.github.io/contextzero/)** · No installation or account required.
+
+The timeout example turns 83 lines into 5. Try it with your own log and review the result before sharing.
+
 **[Download the source](https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip)** · [Offline demo](#try-it-without-python) · [CI checks](#check-a-build-in-ci)
 
 ## Turn two logs into a pull request summary
