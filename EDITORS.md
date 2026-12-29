@@ -1,6 +1,6 @@
 # Bring a build log into your editor
 
-Start with the [browser demo](https://arihaanbhambri.github.io/contextzero/) or download the [source ZIP](https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip). Extract it and run the commands in that folder with Python 3.10+. Replace `python3` with `py` on Windows. The server ships as source, separate from the pip CLI.
+Start with the [browser demo](https://arihaanbhambri.github.io/contextzero/) or download the [source ZIP](https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip). Extract it and run the commands in that folder with Python 3.10+. Replace `python3` with `py` on Windows. With the pip installation you can replace `python3 cz_mcp.py` with `czero-mcp` and supply the path to a log you control. Keep the installation or source folder in place while the client uses it.
 
 ## One log per server
 

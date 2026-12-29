@@ -2,31 +2,12 @@
 import argparse
 from pathlib import Path
 
-from contextzero import _read_bytes, compare_logs, decode_log
+from contextzero import _read_bytes, compare_logs, decode_log, render_markdown as render
 
 
 def read_log(path):
     with path.open("rb") as stream:
         return decode_log(_read_bytes(stream))
-
-
-def render(changes):
-    if not changes:
-        return "No changes in diagnostic counts. Check the build status separately."
-    lines = [
-        "### Build diagnostics",
-        "",
-        "| Severity | Code | Before | After | Change | First line now |",
-        "| --- | --- | ---: | ---: | ---: | ---: |",
-    ]
-    for row in changes:
-        first = row["first"] or "-"
-        lines.append(
-            f"| {row['severity']} | {row['code']} | {row['before']} | "
-            f"{row['after']} | {row['delta']:+d} | {first} |"
-        )
-    lines.extend(["", "Counts refer to matching lines. Repeated messages count separately."])
-    return "\n".join(lines)
 
 
 def main():

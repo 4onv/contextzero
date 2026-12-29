@@ -68,7 +68,7 @@ def serve(path, excerpts):
         print(json.dumps({"jsonrpc": "2.0", "id": ident, **reply}), flush=True)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("--excerpts", action="store_true", help="Allow masked raw snippets to reach your assistant")
@@ -83,3 +83,7 @@ if __name__ == "__main__":
                                                 "args": command}}}, indent=2))
     else:
         serve(args.log.absolute(), args.excerpts)
+
+
+if __name__ == "__main__":
+    main()

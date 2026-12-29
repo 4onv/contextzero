@@ -1,6 +1,6 @@
 from __future__ import annotations
 """ContextZero — local context tools for deliberate, smaller prompts."""
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 """Deterministic, explicitly lossy log packing; not a model tokenizer."""
 from dataclasses import dataclass
@@ -348,9 +348,49 @@ _ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
 _KIND = re.compile(r'\btype=(error|warning)\b', re.I)
 
 
+_RUST = re.compile(r"^\s*error\[(E[0-9]{4})\]:", re.I)
+_RUFF = re.compile(r"^.+?:[0-9]+:[0-9]+:\s+(F[0-9]{3}|E[0-9]{3}|W[0-9]{3})\b", re.ASCII)
+_PYTEST = re.compile(r"^(?:FAILED|ERROR)\s+\S+\.py(?:::|\s|$)")
+_NPM = re.compile(r"^\s*npm\s+(?:ERR!|error)\s+code\s+(E(?:RESOLVE|NOENT|ACCES|INTEGRITY|CONNRESET|TIMEDOUT|404))\b", re.I | re.ASCII)
+_GO = re.compile(r"^(?:--- FAIL:|FAIL[ \t]+\S+\s+[0-9.]+s\b)")
+_LEVELS = {"error":"error", "fatal":"error", "critical":"error", "warn":"warning",
+           "warning":"warning", "info":None, "debug":None, "trace":None}
+
+
+def structured(line):
+    """Use explicit levels on JSON lines. Never promote a free-form value to a code."""
+    if not line.lstrip().startswith("{"):
+        return NotImplemented
+    try:
+        record = json.loads(line)
+    except (ValueError, RecursionError):
+        return NotImplemented
+    if not isinstance(record, dict):
+        return NotImplemented
+    level = record.get("level", record.get("severity"))
+    if not isinstance(level, str) or level.lower() not in _LEVELS:
+        return NotImplemented
+    severity = _LEVELS[level.lower()]
+    if not severity:
+        return None
+    code = record.get("code")
+    return severity, code.upper() if isinstance(code, str) and _CODE.fullmatch(code) else "OTHER"
+
+
 def classify(line):
     """Return one severity and the first recognized code, or None."""
     line = _ANSI.sub('', line)
+    parsed = structured(line)
+    if parsed is not NotImplemented:
+        return parsed
+    if match := _RUST.match(line) or _NPM.match(line):
+        return 'error', match[1].upper()
+    if _PYTEST.match(line):
+        return 'error', 'PYTEST'
+    if _GO.match(line):
+        return 'error', 'GO_TEST'
+    if match := _RUFF.match(line):
+        return 'warning', 'LINT_' + match[1]
     # MSBuild emits totals after the individual diagnostics.
     if re.fullmatch(r'\s*\d+\s+(?:Warning|Error)\(s\)\s*', line, re.I):
         return None
@@ -414,6 +454,25 @@ def compare_logs(before, after):
     return changes
 
 
+def render_markdown(changes):
+    if not changes:
+        return "No changes in diagnostic counts. Check the build status separately."
+    lines = [
+        "### Build diagnostics",
+        "",
+        "| Severity | Code | Before | After | Change | First line now |",
+        "| --- | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for row in changes:
+        first = row["first"] or "-"
+        lines.append(
+            f"| {row['severity']} | {row['code']} | {row['before']} | "
+            f"{row['after']} | {row['delta']:+d} | {first} |"
+        )
+    lines.extend(["", "Counts refer to matching lines. Repeated messages count separately."])
+    return "\n".join(lines)
+
+
 def compare_command(args):
     with args.before.open('rb') as f:
         before = decode_log(_read_bytes(f))
@@ -422,6 +481,8 @@ def compare_command(args):
     changes = compare_logs(before, after)
     if args.format == 'json':
         print(json.dumps(dict(schema=1, changes=changes), indent=2))
+    elif args.format == 'markdown':
+        print(render_markdown(changes))
     elif not changes:
         print('No changes in diagnostic counts.')
     else:
@@ -649,7 +710,7 @@ def parser() -> argparse.ArgumentParser:
     compare = sub.add_parser('compare', help='Compare diagnostic counts between two log files')
     compare.add_argument('before', type=Path)
     compare.add_argument('after', type=Path)
-    compare.add_argument('--format', choices=['text', 'json'], default='text')
+    compare.add_argument('--format', choices=['text', 'json', 'markdown'], default='text')
     compare.add_argument('--fail-on-increase', action='store_true',
                          help='Exit 1 if any warning or error group grows')
     report = sub.add_parser('report', help='Count diagnostic lines by code without printing log text')
