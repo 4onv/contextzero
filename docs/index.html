@@ -8,7 +8,9 @@
 <div class=bar><div class=row><select id=sample aria-label="Load an example"><option>Timeout demo</option><option>Build demo</option><option>Secret demo</option><option disabled>Your log</option></select><button id=open>Open file</button><input hidden type=file id=file><button id=clear>Clear</button></div><div class=row><label><input type=checkbox checked id=mask> Mask secrets</label><label><input type=checkbox id=focusOnly> Errors ±1 line</label></div></div>
 <main><div class=grid><section><h2>01 / ORIGINAL<span id=before></span></h2><textarea id=raw aria-label="Original log" spellcheck=false autocomplete=off autocorrect=off placeholder="Paste a log here…"></textarea></section><section><h2>02 / COMPACT<span id=after></span></h2><pre id=result tabindex=0></pre></section></div>
 <div class=stats><div aria-live=polite><b id=saved></b><small id=tokens></small></div><button id=copy>Copy result</button></div></main>
+<aside hidden id=thanks>Useful result? <a href="https://github.com/arihaanbhambri/contextzero">Star ContextZero on GitHub</a> or <button id=dismiss>Dismiss</button></aside>
 <aside>Runs on your device. Masking can miss secrets. Review before sharing. <span id=notice role=status></span></aside>
+<details><summary>My savings on this device</summary><label><input type=checkbox id=track> Remember totals for copied results</label><p id=history></p><button id=reset>Reset totals</button><p>Counts each copy, including duplicates. Only counts are stored. Token estimates exclude model overhead and can differ from actual usage.</p></details>
 <details><summary>How does it work?</summary>Consecutive identical lines become one line and a repeat count. Error filtering keeps keyword matches and one neighboring line on each side. If nothing matches, all lines stay. Masking covers common credential patterns only. Character counts use UTF-16 units, with roughly four units per estimated token. Actual model usage varies. Files must be UTF-8 and at most 1 MiB. No log is sent or saved by this page.</details>
 <details><summary>Compare two builds in a pull request</summary>Extract the <a href="https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip">GitHub source</a> and run this with Python 3.10+ in the project folder. Use py on Windows.<p><code>python3 pr_summary.py previous.log sample.log &gt; summary.md</code></p>The table shows which diagnostic counts changed and the first matching line. Repeated messages count separately.</details>
 <footer><a href="https://github.com/arihaanbhambri/contextzero/issues">Report an issue ↗</a><button id=share>Copy demo link</button></footer>
@@ -18,7 +20,7 @@ for(let j=0;j<22;j++)for(let k=0;k<11;k++){let h=Math.round(5*Math.pow(1-j/21,1.
 const demos=[['Connecting to database',...Array(80).fill('Retrying connection'),'Timeout: no response after 30s','Closing socket'],['Restore completed','warning CS8602: possible null reference',...Array(15).fill('Building project'),'error CS0246: Widget could not be found','Build failed'],['API_KEY=example-only','Authorization: Bearer example-only','password="demo secret"','Error: permission denied']]
 const issue=/\b(error[s]?|fatal|failed|failure|timeout|exception|panic|traceback|denied)\b|Error:/i
 function render(){
- note.textContent='';let text=raw.value,lines=text?text.split('\n'):[],n=lines.length
+ $('thanks').hidden=true;note.textContent='';let text=raw.value,lines=text?text.split('\n'):[],n=lines.length
  if(text.length>1048576||n>50000||text.includes('\0')){out.textContent='';$('copy').disabled=true;for(let id of ['before','after','saved','tokens'])$(id).textContent='';note.textContent='Use a smaller text log (up to 50,000 lines and 1 MiB).';return}
  let use=$('focusOnly').checked&&lines.some(x=>issue.test(x)),res=[]
  for(let i=0;i<n;){
@@ -42,8 +44,27 @@ sample.onchange=load;raw.oninput=()=>{sample.selectedIndex=3;render()};$('mask')
 $('clear').onclick=()=>{raw.value='';raw.oninput();raw.focus()}
 $('open').onclick=()=>$('file').click()
 $('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>1048576)return note.textContent='Choose a file under 1 MiB.';try{raw.value=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());raw.oninput()}catch{note.textContent='Choose a UTF-8 text file.'}}
-async function copy(v,msg){try{await navigator.clipboard.writeText(v);note.textContent=msg}catch{note.textContent='Clipboard unavailable. Select and copy manually.'}}
-$('copy').onclick=()=>copy(out.textContent,'Result copied.')
+async function copy(v,msg){try{await navigator.clipboard.writeText(v);note.textContent=msg;return true}catch{note.textContent='Clipboard unavailable. Select and copy manually.'}}
+let totals=[0,0],dismissed=false
+const key='cz-copy-totals'
+function historyView(){
+ $('history').textContent=totals[0]+' copies · '+totals[1]+' net characters saved · ~'+Math.round(totals[1]/4)+' tokens'
+}
+try{let a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a)&&a.length===2&&a.every(Number.isSafeInteger)){totals=a;$('track').checked=true}}catch{}
+function persist(){
+ try{if($('track').checked)localStorage.setItem(key,JSON.stringify(totals));else localStorage.removeItem(key)}catch{note.textContent='Storage unavailable. Totals are temporary.'}
+ historyView()
+}
+historyView()
+$('track').onchange=()=>{if(!$('track').checked)totals=[0,0];persist()}
+$('reset').onclick=()=>{totals=[0,0];persist()}
+$('dismiss').onclick=()=>{dismissed=true;$('thanks').hidden=true}
+$('copy').onclick=async()=>{
+ const value=out.textContent,diff=raw.value.length-value.length
+ if(!await copy(value,'Result copied.'))return
+ if(!dismissed&&diff>0&&value===out.textContent)$('thanks').hidden=false
+ if($('track').checked){totals[0]++;totals[1]+=diff;persist()}
+}
 $('share').onclick=()=>copy('https://arihaanbhambri.github.io/contextzero/','Demo link copied. No log included.')
 load()
 </script></html>
