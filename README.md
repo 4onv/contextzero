@@ -18,6 +18,20 @@ python3 pr_summary.py previous.log sample.log > summary.md
 | --- | --- | ---: | ---: | ---: | ---: |
 | error | CS0246 | 0 | 2 | +2 | 4 |
 
+
+[Connect Claude Code, Cursor or VS Code with Copilot](EDITORS.md) · [Reproduce the numbers](benchmark.py) · [Compare tools](EDITORS.md#which-tool-fits)
+
+![ContextZero benchmark. 10,000-line retry storm saves 99.95% of characters, mixed log 56.46%, unique log 0%.](contextzero.gif)
+
+Three synthetic logs, 10,000 lines each. No truncation. These are character counts, not API cost estimates.
+
+**Install the CLI** in a Python 3.10+ virtual environment after reviewing the source.
+
+```sh
+python -m pip install https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip
+```
+
+Run `czero demo`. For the optional MCP server, use the [source setup](EDITORS.md). By default the assistant receives diagnostic counts from one log you choose.
 Paste the reviewed table into a pull request. The [script](pr_summary.py) skips unchanged counts and omits paths and message bodies. The two matching lines here describe one missing type. Use the original log to confirm the cause.
 
 **Compare build logs locally or trim repeated lines before asking an AI for help.**
