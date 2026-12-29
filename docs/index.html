@@ -48,7 +48,7 @@ async function copy(v,msg){try{await navigator.clipboard.writeText(v);note.textC
 let totals=[0,0],dismissed=false
 const key='cz-copy-totals'
 function historyView(){
- $('history').textContent=totals[0]+' copies · '+totals[1]+' net characters saved · ~'+Math.round(totals[1]/4)+' tokens'
+ $('history').textContent=totals[0]+(totals[0]===1?' copy · ':' copies · ')+totals[1]+' net characters saved · ~'+Math.round(totals[1]/4)+' tokens'
 }
 try{let a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a)&&a.length===2&&a.every(Number.isSafeInteger)){totals=a;$('track').checked=true}}catch{}
 function persist(){
