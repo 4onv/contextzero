@@ -1,0 +1,49 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=description content="Collapse repeated log lines, find errors and copy less into an AI prompt. Free, open source and local to your browser."><title>ContextZero — Trim logs for AI prompts</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f7f7ef;color:#132822;font:16px Arial,sans-serif;max-width:1150px;padding:0 4%}nav,footer,.bar,.row,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{height:84px;border-bottom:1px solid #c6cec3}strong{font-size:23px;letter-spacing:-1px;display:flex;align-items:center;gap:9px}i{display:inline-grid;place-items:center;background:#132822;color:#a5f5be;border-radius:9px;width:34px;height:34px;font: bold 26px monospace}a{color:inherit;text-underline-offset:4px}nav a,button,select,.file{font:bold 14px Arial;border:1px solid #bac6bb;border-radius:8px;padding:11px 15px;cursor:pointer;color:inherit;background:transparent;text-decoration:none}button:hover,nav a:hover,.file:hover{background:#e2f4df}header{display:flex;align-items:center;justify-content:space-between;margin:46px 0 34px}h1{font-size:clamp(42px,5.1vw,74px);letter-spacing:-.065em;line-height:1.01;margin:0}em{font-style:normal;color:#13774f}header p{margin:17px 0 0;color:#496257;line-height:1.5}svg{width:29%;max-width:310px}.bar{margin-bottom:14px}.row{justify-content:start;gap:8px}select{background:#fff}label{font-size:14px}input{accent-color:#14714d}main{background:#102721;color:#f8fbef;border-radius:16px;overflow:hidden;box-shadow:0 12px 32px #0a221515}.grid{display:grid;grid-template-columns:1fr 1fr}section{min-width:0;padding:20px 22px}section+section{background:#15332a}h2,small,footer{font:12px monospace;letter-spacing:.04em}h2{display:flex;justify-content:space-between;margin:0 0 15px;color:#afeac6}textarea,pre{display:block;margin:0;width:100%;height:218px;overflow:auto;background:none;color:#e7efe8;border:none;resize:none;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 monospace;padding:2px;scrollbar-color:#47675c transparent}textarea::placeholder{color:#b3c1bb}mark{background:#ffcd93;color:#251e11}b{color:#a5f5be;font-size:25px;letter-spacing:-1px}.stats{border-top:1px solid #385248;padding:17px 22px}.stats button{background:#a5f5be;color:#102721;border:none}.stats button:hover{background:white}.stats small{display:block;color:#bbcbc3;margin-top:5px}aside{margin:17px 0;font-size:14px;line-height:1.6;color:#476257}details{padding:15px 0;border-top:1px solid #c6cec3;line-height:1.6}summary{font-weight:bold;cursor:pointer}footer{margin:18px 0 36px}#notice{color:#126442}button:disabled{opacity:.5;cursor:default}@media(max-width:730px){svg{display:none}.grid{grid-template-columns:1fr}header{margin:29px 0 22px}section{padding:15px}textarea,pre{height:147px;font-size:13px}textarea{font-size:16px}nav a,button,select,.file{padding:10px;font-size:13px}strong{font-size:19px}.stats{padding:15px}b{font-size:21px}nav{height:68px}.bar{gap:9px}}
+</style>
+<nav><strong><i>Ø</i>ContextZero</strong><a href="https://github.com/arihaanbhambri/contextzero">☆ Star on GitHub ↗</a></nav>
+<header><div><h1>Trim the log.<br><em>Keep the error.</em></h1><p>Clean up noisy logs before pasting them into an AI chat.</p></div><svg viewBox="0 0 300 144" aria-hidden="true" id="art"></svg></header>
+<div class=bar><div class=row><select id=sample aria-label="Load an example"><option>Timeout demo</option><option>Build demo</option><option>Secret demo</option><option disabled>Your log</option></select><button id=open>Open file</button><input hidden type=file id=file><button id=clear>Clear</button></div><div class=row><label><input type=checkbox checked id=mask> Mask secrets</label><label><input type=checkbox id=focusOnly> Errors ±1 line</label></div></div>
+<main><div class=grid><section><h2>01 / ORIGINAL<span id=before></span></h2><textarea id=raw aria-label="Original log" spellcheck=false autocomplete=off autocorrect=off placeholder="Paste a log here…"></textarea></section><section><h2>02 / COMPACT<span id=after></span></h2><pre id=result tabindex=0></pre></section></div>
+<div class=stats><div aria-live=polite><b id=saved></b><small id=tokens></small></div><button id=copy>Copy result</button></div></main>
+<aside>Runs on your device. Masking can miss secrets. Review before sharing. <span id=notice role=status></span></aside>
+<details><summary>How does it work?</summary>Consecutive identical lines become one line and a repeat count. Error filtering keeps keyword matches and one neighboring line on each side. If nothing matches, all lines stay. Masking covers common credential patterns only. Character counts use UTF-16 units, with roughly four units per estimated token. Actual model usage varies. Files must be UTF-8 and at most 1 MiB. No log is sent or saved by this page.</details>
+<details><summary>Compare two builds in a pull request</summary>Extract the <a href="https://github.com/arihaanbhambri/contextzero/archive/refs/heads/main.zip">GitHub source</a> and run this with Python 3.10+ in the project folder. Use py on Windows.<p><code>python3 pr_summary.py previous.log sample.log &gt; summary.md</code></p>The table shows which diagnostic counts changed and the first matching line. Repeated messages count separately.</details>
+<footer><a href="https://github.com/arihaanbhambri/contextzero/issues">Report an issue ↗</a><button id=share>Copy demo link</button></footer>
+<script>
+const $=id=>document.getElementById(id),raw=$('raw'),sample=$('sample'),note=$('notice'),out=$('result')
+for(let j=0;j<22;j++)for(let k=0;k<11;k++){let h=Math.round(5*Math.pow(1-j/21,1.6));if(Math.abs(k-5)>h)continue;let rect=document.createElementNS('http://www.w3.org/2000/svg','rect');Object.entries({x:13*j,y:13*k,width:10,height:10,rx:2,fill:k===5?'#122e24':['#85db9f','#198052','#badfc3'][(j*k+j+k)%3]}).forEach(([a,b])=>rect.setAttribute(a,b));$('art').append(rect)}
+const demos=[['Connecting to database',...Array(80).fill('Retrying connection'),'Timeout: no response after 30s','Closing socket'],['Restore completed','warning CS8602: possible null reference',...Array(15).fill('Building project'),'error CS0246: Widget could not be found','Build failed'],['API_KEY=example-only','Authorization: Bearer example-only','password="demo secret"','Error: permission denied']]
+const issue=/\b(error[s]?|fatal|failed|failure|timeout|exception|panic|traceback|denied)\b|Error:/i
+function render(){
+ note.textContent='';let text=raw.value,lines=text?text.split('\n'):[],n=lines.length
+ if(text.length>1048576||n>50000||text.includes('\0')){out.textContent='';$('copy').disabled=true;for(let id of ['before','after','saved','tokens'])$(id).textContent='';note.textContent='Use a smaller text log (up to 50,000 lines and 1 MiB).';return}
+ let use=$('focusOnly').checked&&lines.some(x=>issue.test(x)),res=[]
+ for(let i=0;i<n;){
+ if(use&&![lines[i-1],lines[i],lines[i+1]].some(x=>issue.test(x||''))){i++;continue}
+ let s=lines[i++],start=i
+ while(i<n&&lines[i]===s&&(!use||issue.test(s)||issue.test(lines[i+1]||"")))i++
+ if($('mask').checked)s=s.replace(/(\b(?:authorization|api[_-]?key|password|token|secret|access_token)\b["']?\s*[:=]\s*).*/ig,'$1[masked]').replace(/\b(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{6,}/g,'[masked]')
+ res.push(s);if(i===start+1)res.push(s);else if(i>start)res.push('[repeated '+(i-start)+' more times]')
+ }
+ let value=res.join('\n');out.replaceChildren()
+ if(res.length>1000)out.textContent=value
+ else res.forEach((line,i)=>{let a=document.createElement(issue.test(line)?'mark':'span');a.textContent=line;out.append(a);if(i<res.length-1)out.append('\n')})
+ $('before').textContent=n+' lines';$('after').textContent=res.length+' lines'
+ let diff=text.length-value.length
+ $('saved').textContent=text.length?Math.round(100*Math.abs(diff)/text.length)+'% '+(diff<0?'more':'fewer')+' characters':'Ready for a log'
+ $('tokens').textContent='~'+Math.ceil(text.length/4)+' → ~'+Math.ceil(value.length/4)+' tokens (estimate)'
+ $('copy').disabled=!value;out.scrollTop=0
+}
+function load(){raw.value=demos[sample.selectedIndex].join('\n');render()}
+sample.onchange=load;raw.oninput=()=>{sample.selectedIndex=3;render()};$('mask').onchange=$('focusOnly').onchange=render
+$('clear').onclick=()=>{raw.value='';raw.oninput();raw.focus()}
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>1048576)return note.textContent='Choose a file under 1 MiB.';try{raw.value=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());raw.oninput()}catch{note.textContent='Choose a UTF-8 text file.'}}
+async function copy(v,msg){try{await navigator.clipboard.writeText(v);note.textContent=msg}catch{note.textContent='Clipboard unavailable. Select and copy manually.'}}
+$('copy').onclick=()=>copy(out.textContent,'Result copied.')
+$('share').onclick=()=>copy('https://arihaanbhambri.github.io/contextzero/','Demo link copied. No log included.')
+load()
+</script></html>
